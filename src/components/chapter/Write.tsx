@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { GENESIS_01 } from '../../content/genesis01';
 import { useStore } from '../../lib/store';
-import { speak } from '../../lib/speak';
+import { speakPrivateText } from '../../lib/speak';
 import type { Choice } from '../../content/genesis01';
 
 const CH = GENESIS_01;
@@ -28,6 +28,7 @@ function Compose({ explorerId, onDone }: { explorerId: string; onDone: () => voi
   const [named, setNamedState] = useState<'yes' | 'help' | null>(d0.named);
   const [noticed, setNoticedState] = useState<'yes' | 'help' | null>(d0.noticed);
   const [gratitude, setGratitudeState] = useState(d0.gratitude);
+  const [speechUnavailable, setSpeechUnavailable] = useState(false);
 
   // Mirror every edit into the saved draft so leaving never loses it.
   const setSubjectId = (v: string | null) => { setSubjectIdState(v); store.setDraft(explorerId, CH.id, { subjectId: v }); };
@@ -114,9 +115,12 @@ function Compose({ explorerId, onDone }: { explorerId: string; onDone: () => voi
             className="write-ta"
             style={{ marginTop: 12 }}
             placeholder="Write your sentence here…"
+            maxLength={2000}
+            aria-describedby="writing-demo-privacy"
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
+          <p className="starter" id="writing-demo-privacy">Write about the story, not real names or private details.</p>
           <p className="starter">You can start with: “{w.starter}”</p>
           {text.trim().length > 0 && <div className="connect-back">{w.connectBack(subject.label)}</div>}
           <div className="step-actions">
@@ -136,9 +140,10 @@ function Compose({ explorerId, onDone }: { explorerId: string; onDone: () => voi
               <div className="mw-label">What I wrote about {subject.label}</div>
               <p className="mw-text">“{text}”</p>
               <div className="mw-actions">
-                <button className="pr-secondary" onClick={() => speak(text)}>🔊 Read my writing</button>
+                <button className="pr-secondary" onClick={() => setSpeechUnavailable(!speakPrivateText(text))}>🔊 Read my writing</button>
                 <button className="pr-secondary" onClick={() => setMicro('write')}>✏️ Edit</button>
               </div>
+              {speechUnavailable && <p role="status">Your device has no supported local reading voice. To keep your writing on this device, remote voices are not used.</p>}
             </div>
           </div>
           <div className="selfcheck">
@@ -174,7 +179,10 @@ function Compose({ explorerId, onDone }: { explorerId: string; onDone: () => voi
               value={gratitude}
               onChange={(e) => setGratitude(e.target.value)}
               placeholder="Optional…"
+              maxLength={500}
+              aria-describedby="gratitude-demo-privacy"
             />
+            <p className="starter" id="gratitude-demo-privacy">Please don’t include names or private details.</p>
           </div>
 
           <div className="step-actions">

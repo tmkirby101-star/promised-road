@@ -30,7 +30,7 @@ const COPY: Record<'about' | 'parents', { title: string; body: ReactNode }> = {
         </p>
         <p>
           Explore the parent area to see saved work, learning evidence, and adjustable supports.
-          Real accounts, cross-device saving, and AI feedback are rolling out in stages.
+          This is a temporary or locally saved demo using fictional explorers. Anyone using the same browser can open a saved demo. Please do not enter private information. Real accounts, cross-device saving, and AI feedback are not yet available.
         </p>
       </>
     ),

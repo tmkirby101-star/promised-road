@@ -38,6 +38,7 @@ export default function ParentView({
           ← Back to {explorer?.name ?? 'the journey'}
         </button>
 
+        <p className="parent-sub">Local demo records only — not a private parent account.</p>
         <h2 className="parent-h">
           {explorer?.name} · {explorer?.gradeLabel}
         </h2>

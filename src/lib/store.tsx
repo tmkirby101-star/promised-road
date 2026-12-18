@@ -14,7 +14,8 @@ import {
   isComplete,
 } from './record';
 
-const STORAGE_KEY = 'promised-road:v1';
+import { CHAPTER_KEY as STORAGE_KEY, getDemoMode, markDemoSaved, setDemoMode, type DemoMode } from './demoStorage';
+import { resetArcadeMemory } from './arcadeStore';
 
 interface StoreShape {
   chapters: Record<string, ChapterRecord>;
@@ -23,19 +24,33 @@ interface StoreShape {
 
 const key = (explorerId: string, chapterId: string) => `${explorerId}:${chapterId}`;
 
+function emptyStore(): StoreShape { return { chapters: {}, access: {} }; }
+
 function load(): StoreShape {
+  if (getDemoMode() !== 'saved') return emptyStore();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as StoreShape;
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && 'chapters' in parsed && 'access' in parsed
+          && parsed.chapters && typeof parsed.chapters === 'object'
+          && parsed.access && typeof parsed.access === 'object'
+          && !Array.isArray(parsed.chapters) && !Array.isArray(parsed.access)) {
+        return parsed as StoreShape;
+      }
+    }
   } catch {
     /* private mode / blocked storage — fall through to empty */
   }
-  return { chapters: {}, access: {} };
+  return emptyStore();
 }
 
 function persist(s: StoreShape): boolean {
+  // Memory-only saves succeed for this visit; they are not durable.
+  if (getDemoMode() !== 'saved') return true;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    markDemoSaved();
     return true;
   } catch {
     return false; // private mode / quota / blocked storage — the caller surfaces this
@@ -43,6 +58,8 @@ function persist(s: StoreShape): boolean {
 }
 
 interface StoreApi {
+  beginDemo: (mode: DemoMode) => void;
+  mode: DemoMode;
   getChapter: (explorerId: string, chapterId: string) => ChapterRecord;
   getAccess: (explorerId: string) => AccessSupports;
   addAttempt: (explorerId: string, chapterId: string, attempt: Omit<Attempt, 'at'>) => void;
@@ -68,9 +85,19 @@ function normalize(rec: ChapterRecord): ChapterRecord {
 const Ctx = createContext<StoreApi | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const ref = useRef<StoreShape>(load());
+  const ref = useRef<StoreShape>(emptyStore());
+  const [mode, setMode] = useState<DemoMode>('temporary');
   const [version, setVersion] = useState(0);
   const [storageOk, setStorageOk] = useState(true);
+
+  const beginDemo = useCallback((next: DemoMode) => {
+    setDemoMode(next);
+    ref.current = load();
+    resetArcadeMemory();
+    setMode(next);
+    setStorageOk(true);
+    setVersion((v) => v + 1);
+  }, []);
 
   const commit = useCallback((mutate: (s: StoreShape) => void) => {
     const next: StoreShape = {
@@ -175,6 +202,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<StoreApi>(
     () => ({
+      beginDemo,
+      mode,
       getChapter,
       getAccess,
       addAttempt,
@@ -187,7 +216,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       version,
       storageOk,
     }),
-    [getChapter, getAccess, addAttempt, setParticipation, saveWriting, setAccess, setCursor, setDraft, resetChapter, version, storageOk],
+    [beginDemo, mode, getChapter, getAccess, addAttempt, setParticipation, saveWriting, setAccess, setCursor, setDraft, resetChapter, version, storageOk],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

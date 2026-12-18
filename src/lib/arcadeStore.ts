@@ -2,7 +2,7 @@
 // Game skill, speed, and retries live HERE and never touch understanding/mastery.
 // One localStorage key; per-explorer personal progress + a shared family board.
 
-const KEY = 'promised-road:arcade:v1';
+import { ARCADE_KEY as KEY, getDemoMode, markDemoSaved } from './demoStorage';
 
 export type GameId = 'order' | 'sort' | 'trivia';
 
@@ -57,6 +57,7 @@ function empty(): ArcadeShape {
 }
 
 function load(): ArcadeShape {
+  if (getDemoMode() !== 'saved') return empty();
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...empty(), ...(JSON.parse(raw) as ArcadeShape) };
@@ -72,14 +73,17 @@ function load(): ArcadeShape {
 // stale on-disk copy mid-session. save() writes through and reports whether the
 // durable write actually succeeded.
 let mem: ArcadeShape | null = null;
+export function resetArcadeMemory() { mem = null; }
 function state(): ArcadeShape {
   if (!mem) mem = load();
   return mem;
 }
 
 function save(s: ArcadeShape): boolean {
+  if (getDemoMode() !== 'saved') return true;
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
+    markDemoSaved();
     return true;
   } catch {
     return false; // storage blocked/full — kept in memory, not durable
@@ -228,7 +232,7 @@ export const arcade = {
   addToBoard(boardKey: string, name: string, r: GameResult): { persisted: boolean } {
     const s = state();
     const board = s.boards[boardKey] || (s.boards[boardKey] = { clean: [], scores: [] });
-    const nm = (name || '???').toUpperCase().slice(0, 3);
+    const nm = name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || '???';
     const rid = r.runId;
     if (rid) {
       board.scores = board.scores.filter((e) => e.rid !== rid);

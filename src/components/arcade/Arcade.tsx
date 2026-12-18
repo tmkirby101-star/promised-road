@@ -1,3 +1,4 @@
+import { getDemoMode } from '../../lib/demoStorage';
 import { useEffect, useMemo, useState } from 'react';
 import InnerBar from '../InnerBar';
 import { BOOKS_DIV, divLabel, orderableDivs, allBooksFlat } from '../../content/arcadeBooks';
@@ -387,15 +388,15 @@ function Finish({ explorerId, defaultInitials, result, detail, onPlayAgain, onMe
 
       {canSave && saveState !== 'saved' && (
         <div className="ac-namebox">
-          <div>You made the Wall of Fame! Your initials:</div>
-          <input className="ac-initials" maxLength={3} value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase())} />
+          <div>You made the Wall of Fame! Choose a fictional three-character code (not real initials):</div>
+          <input className="ac-initials" aria-label="Fictional Wall of Fame code" autoComplete="off" maxLength={3} value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
           <button className="ac-save" onClick={save}>{saveState === 'failed' ? 'Try again' : 'Save'}</button>
           {saveState === 'failed' && (
             <div className="ac-flag warn">Not saved on this device — storage may be full or blocked. Your result is still here for now.</div>
           )}
         </div>
       )}
-      {saveState === 'saved' && <div className="ac-flag">Saved to the Wall of Fame as {initials.toUpperCase()}.</div>}
+      {saveState === 'saved' && <div className="ac-flag">{getDemoMode() === 'temporary' ? 'Added to this temporary Wall of Fame' : 'Saved to this browser’s Wall of Fame'} as {initials.toUpperCase() || '???'}.</div>}
 
       {detail?.missed && detail.missed.length > 0 && (
         <div className="ac-review-wrap">

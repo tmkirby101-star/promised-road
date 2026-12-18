@@ -42,7 +42,7 @@ export default function SceneCarousel() {
       aria-label="Epic moments from the Bible"
     >
       <div id="sceneSlides" className="scene-slides">
-        {BIBLE_SCENES.map((s, i) => (
+        {BIBLE_SCENES.map((s, i) => (i === displayed || i === index || (!paused && i === (index + 1) % BIBLE_SCENES.length)) && (
           <img
             key={s.image}
             src={s.image}
@@ -71,7 +71,7 @@ export default function SceneCarousel() {
       </div>
       <div className="carousel-controls">
         <div className="scene-dots" role="group" aria-label="Choose a Bible scene">
-          {BIBLE_SCENES.map((s, i) => (
+          {BIBLE_SCENES.map((s, i) => (i === displayed || i === index || (!paused && i === (index + 1) % BIBLE_SCENES.length)) && (
             <button
               key={s.image}
               data-scene={i}

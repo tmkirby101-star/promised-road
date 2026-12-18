@@ -11,8 +11,8 @@ const destinations: { id: Destination; label: string; path: string }[] = [
   { id: 'arcade', label: 'Arcade', path: 'M7 8h10c3 0 5 11 2 12-2 1-4-3-5-3h-4c-1 0-3 4-5 3C2 19 4 8 7 8ZM8 10v5M5.5 12.5h5M16 11h.01M18 14h.01' },
   { id: 'passport', label: 'Passport', path: 'M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM4 17h15M11 6l1 2 2 .3-1.5 1.4.4 2L11 11l-1.9.7.4-2L8 8.3l2-.3Z' },
 ];
-export default function AppRail({ explorerId, active, onNavigate, onSwitch, onParent }: {
-  explorerId: string; active: Destination | null; onNavigate: (view: Destination) => void; onSwitch: () => void; onParent: () => void;
+export default function AppRail({ explorerId, active, onNavigate, onSwitch, onLeave, onParent }: {
+  explorerId: string; active: Destination | null; onNavigate: (view: Destination) => void; onSwitch: () => void; onLeave: () => void; onParent: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const explorer = explorerById(explorerId);
@@ -32,6 +32,7 @@ export default function AppRail({ explorerId, active, onNavigate, onSwitch, onPa
         <button aria-pressed={access.largeText} onClick={() => store.setAccess(explorerId, { largeText: !access.largeText })}>Bigger text <span>{access.largeText ? 'On' : 'Off'}</span></button>
         <button onClick={() => { setOpen(false); onParent(); }}>For grown-ups</button>
         <button onClick={() => { setOpen(false); onSwitch(); }}>Choose explorer</button>
+        <button onClick={() => { setOpen(false); onLeave(); }}>Leave demo</button>
         <button onClick={() => setOpen(false)}>Close menu</button>
       </section>}
     </aside>

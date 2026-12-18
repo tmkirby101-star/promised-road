@@ -24,7 +24,7 @@ export default function Masthead({
         </button>
         <button onClick={() => onInfo('parents')}>For Parents</button>
         <button className="nav-entry" onClick={onSignIn}>
-          Sign In
+          Accounts
         </button>
       </nav>
     </header>

@@ -4,14 +4,6 @@ import './book.css';
 import { SPREADS, type Spread } from './creationSpreads';
 
 /** Isolated seven-day storybook preview at #book. It never writes chapter evidence. */
-const BOOKMARK_KEY = 'promised-road:creation-bookmark:v1';
-function loadBookmark(): {face:number; bigText:boolean} {
-  try {
-    const data = JSON.parse(localStorage.getItem(BOOKMARK_KEY) || '{}');
-    return {face: Number.isInteger(data.face) ? Math.max(0, Math.min(SPREADS.length * 2 - 1, data.face)) : 0, bigText: data.bigText === true};
-  } catch { return {face:0, bigText:false}; }
-}
-
 const TOTAL_FACES = SPREADS.length * 2; // [img0, text0, img1, text1]
 
 type Phase = 'book' | 'activity' | 'done';
@@ -27,9 +19,9 @@ function shuffle<T>(a: T[]): T[] {
 
 export default function BookPrototype() {
   const [phase, setPhase] = useState<Phase>('book');
-  const [face, setFace] = useState(() => loadBookmark().face);
+  const [face, setFace] = useState(0);
   const [closing, setClosing] = useState(false);
-  const [bigText, setBigText] = useState(() => loadBookmark().bigText);
+  const [bigText, setBigText] = useState(false);
   const [narrow, setNarrow] = useState(false);
 
   useEffect(() => {
@@ -40,9 +32,6 @@ export default function BookPrototype() {
     return () => mq.removeEventListener('change', on);
   }, []);
 
-  useEffect(() => {
-    try {localStorage.setItem(BOOKMARK_KEY, JSON.stringify({face, bigText}));} catch { /* reading works without storage */ }
-  }, [face, bigText]);
   useEffect(() => {stopSpeaking(); return stopSpeaking;}, [face, phase]);
 
   const single = bigText || narrow;

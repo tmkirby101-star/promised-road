@@ -485,3 +485,9 @@ body:not(.in-dashboard) .entry #panel>p{
   font-size:15px;line-height:1.5;color:#40546a;
 }
 .home-nav button{font-size:16px}
+
+/* Demo privacy notices are explicitly informational, never a sign-in gate. */
+.local-demo-notice{border:1px solid #dddfcf;background:#f0f2e8;border-radius:10px;padding:12px 14px;margin:12px 0;color:#3b554a;font-size:13px;line-height:1.55}
+.local-demo-notice p{margin:0 0 6px;color:#3b554a;font-size:13px}
+.local-demo-notice .primary,.local-demo-notice .secondary{margin-top:8px}
+.demo-mode-strip{background:#f0f2e8;color:#425b4f;padding:5px 12px;font-size:11px;line-height:1.5;text-align:center;border-bottom:1px solid #dcded1}

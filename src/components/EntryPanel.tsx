@@ -1,27 +1,20 @@
 import BrandMark from './BrandMark';
 import { useEffect, useRef, useState } from 'react';
+import { clearSavedDemo, downloadSavedDemoCopy, savedDemoDate, type DemoMode } from '../lib/demoStorage';
 
-// The honest account status. Shown before any credential field, and again inside
-// the preview, so no one types details into a form that doesn't work.
-const STAGE_NOTE =
-  'The look and the demo are live. Parent/family accounts and syncing across devices aren’t built yet — for now, the demo saves on this device and browser only.';
-
-export default function EntryPanel({
-  focusSignal,
-  onGuest,
-}: {
+// Never present credential inputs until a real account system exists.
+export default function EntryPanel({ focusSignal, onGuest }: {
   focusSignal: number;
-  onGuest: () => void;
+  onGuest: (mode: DemoMode) => void;
 }) {
   const [showPreview, setShowPreview] = useState(false);
-  const [tab, setTab] = useState<'parent' | 'explorer'>('parent');
-  const [parentMode, setParentMode] = useState<'signin' | 'setup'>('signin');
-  const [message, setMessage] = useState('');
+  const [savedConsent, setSavedConsent] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmCopy, setConfirmCopy] = useState(false);
+  const [notice, setNotice] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
   const previewToggleRef = useRef<HTMLButtonElement>(null);
 
-  // The masthead "Sign in" affordance points here; open the account preview and
-  // focus its control rather than dropping the visitor into a dead form.
   useEffect(() => {
     if (focusSignal === 0) return;
     setShowPreview(true);
@@ -30,85 +23,82 @@ export default function EntryPanel({
     panelRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
   }, [focusSignal]);
 
-  const notYet = (e: React.FormEvent) => {
-    e.preventDefault();
-    setMessage(STAGE_NOTE);
-  };
-
   return (
     <div className="panel" id="panel" ref={panelRef}>
       <BrandMark tone="onLight" size={44} className="smallmark" title="" />
       <span className="kicker">START HERE · EARLY ACCESS</span>
       <h2>Jump in and look around.</h2>
       <p>The demo is open — no account, no sign-in needed.</p>
-
       <div className="guest-entry primary-cta">
-        <button className="primary" type="button" onClick={onGuest}>
+        <p className="guest-note local-demo-notice">
+          Choose a fictional explorer. This is a local demo, not a private account.
+          Please don’t enter real names, contact details, passwords, or private information.
+        </p>
+        <button className="primary" type="button" onClick={() => onGuest('temporary')}>
           Try the demo →
         </button>
         <p className="guest-note">
-          Pick an explorer and start reading. Your progress saves on <strong>this device and browser only</strong> — family
-          accounts and syncing across devices come later.
+          Temporary visit: your progress stays in this tab while you explore.
+          Refreshing, leaving the demo, or closing the tab clears it.
         </p>
+
+        <button className="secondary" type="button" aria-expanded={savedConsent}
+          onClick={() => { setSavedConsent((v) => !v); setConfirmClear(false); setConfirmCopy(false); }}>
+          Continue or save a demo on this browser
+        </button>
+        {savedConsent && (
+          <div className="local-demo-notice" role="group" aria-label="Saved demo privacy notice">
+            <p>Use this only on a browser you trust. Anyone using the same browser can open its
+              saved demo progress, writing and scores. There is no password protection or cloud sync.
+              Saved progress stays here until you clear it. We recommend clearing it when you finish or before lending this device. {savedDemoDate() ? "Last updated: " + savedDemoDate() + "." : ""}</p>
+            <button className="primary" type="button" onClick={() => onGuest('saved')}>
+              I understand — open saved demo
+            </button>
+            <button className="secondary" type="button" onClick={() => setSavedConsent(false)}>Cancel</button>
+          </div>
+        )}
       </div>
 
       <div className="accounts-preview">
         <p className="fine">Parent and family accounts aren’t available yet.</p>
-        <button
-          ref={previewToggleRef}
-          type="button"
-          className="preview-toggle"
-          aria-expanded={showPreview}
-          onClick={() => {
-            setShowPreview((v) => !v);
-            setMessage('');
-          }}
-        >
-          {showPreview ? 'Hide the account preview' : 'Preview the account screens'}
+        <button ref={previewToggleRef} type="button" className="preview-toggle" aria-expanded={showPreview}
+          onClick={() => setShowPreview((v) => !v)}>
+          {showPreview ? 'Hide account information' : 'About future family accounts'}
         </button>
+        {showPreview && <div className="accounts-preview-body">
+          <p className="preview-tag" role="note">Coming later — no signup or sign-in in the demo.</p>
+          <p>Family accounts and private parent access will come in a future release.
+            No credentials are requested or collected here.</p>
+        </div>}
 
-        {showPreview && (
-          <div className="accounts-preview-body">
-            <p className="preview-tag" role="note">Preview only — these screens don’t work yet.</p>
-
-            <div className="tabs" role="tablist" aria-label="Account preview">
-              <button role="tab" aria-selected={tab === 'parent'} onClick={() => { setTab('parent'); setMessage(''); }}>Parent</button>
-              <button role="tab" aria-selected={tab === 'explorer'} onClick={() => { setTab('explorer'); setMessage(''); }}>Explorer</button>
-            </div>
-
-            {tab === 'parent' && parentMode === 'signin' && (
-              <form onSubmit={notYet}>
-                <label htmlFor="email">Parent email</label>
-                <input id="email" type="email" autoComplete="email" placeholder="you@example.com" />
-                <label htmlFor="password">Password</label>
-                <input id="password" type="password" autoComplete="current-password" />
-                <button className="primary" type="submit">Sign in</button>
-                <button className="secondary" type="button" onClick={() => { setParentMode('setup'); setMessage(''); }}>
-                  New here? Set up your family
-                </button>
-              </form>
-            )}
-
-            {tab === 'parent' && parentMode === 'setup' && (
-              <form onSubmit={notYet}>
-                <button className="back" type="button" onClick={() => { setParentMode('signin'); setMessage(''); }}>← Back to sign in</button>
-                <label htmlFor="family">Family name</label>
-                <input id="family" type="text" placeholder="The Kirby family" />
-                <label htmlFor="setup-email">Parent email</label>
-                <input id="setup-email" type="email" autoComplete="email" placeholder="you@example.com" />
-                <label htmlFor="setup-password">Create a password</label>
-                <input id="setup-password" type="password" autoComplete="new-password" />
-                <button className="primary" type="submit">Create our family</button>
-              </form>
-            )}
-
-            {tab === 'explorer' && (
-              <p className="fine">Explorers will appear here once a parent has set up a family. For now, use <strong>Try the demo</strong> above.</p>
-            )}
-
-            {message && <div className="message" role="status">{message}</div>}
-          </div>
-        )}
+        <button className="preview-toggle" type="button" aria-expanded={confirmCopy}
+          onClick={() => { setConfirmCopy((v) => !v); setConfirmClear(false); setNotice(''); }}>
+          Download a copy of saved demo data
+        </button>
+        {confirmCopy && <div className="local-demo-notice" role="group" aria-label="Download saved demo confirmation">
+          <p>For a grown-up on a trusted device: the downloaded JSON copy may contain writing, local scores and activity. It is not encrypted or password-protected. It is a readable record, not an importable session. Do not share it or leave it on a public computer.</p>
+          <button className="primary" type="button" onClick={() => {
+            setNotice(downloadSavedDemoCopy() ? 'Download requested. Keep the file private, or delete it when no longer needed.' : 'No saved demo data could be read from this browser.');
+            setConfirmCopy(false);
+          }}>Download unencrypted copy</button>
+          <button className="secondary" type="button" onClick={() => setConfirmCopy(false)}>Cancel</button>
+        </div>}
+        <button className="preview-toggle" type="button" aria-expanded={confirmClear}
+          onClick={() => { setConfirmClear((v) => !v); setConfirmCopy(false); setSavedConsent(false); setNotice(''); }}>
+          Clear saved demo data on this browser
+        </button>
+        {confirmClear && <div className="local-demo-notice" role="group" aria-label="Clear saved demo confirmation">
+          <p>This permanently removes all saved Promised Road demo progress, writing, settings,
+            bookmarks and arcade scores from this browser. It does not remove data from any other website.</p>
+          <button className="primary" type="button" onClick={() => {
+            const ok = clearSavedDemo();
+            setNotice(ok ? 'Saved demo data cleared from this browser.' :
+              'The browser blocked some cleanup. Close other demo tabs and clear this site’s stored data in browser settings.');
+            setConfirmClear(false);
+          }}>Clear saved demo data</button>
+          <button className="secondary" type="button" onClick={() => setConfirmClear(false)}>Keep saved data</button>
+        </div>}
+        {notice && <p className="message" role="status">{notice}</p>}
       </div>
     </div>
   );

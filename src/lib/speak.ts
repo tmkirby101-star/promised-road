@@ -25,19 +25,32 @@ export function prepareNarration(text: string) {
   cache.set(src, audio);
   audio.load();
 }
-function browserSpeak(text: string, token: number) {
-  if (token !== serial) return;
+function browserSpeak(text: string, token: number, localVoice?: SpeechSynthesisVoice): boolean {
+  if (token !== serial) return false;
   try {
     const s = window.speechSynthesis;
-    if (!s) { update('', 'idle'); return; }
+    if (!s) { update('', 'idle'); return false; }
     const u = new SpeechSynthesisUtterance(text);
+    if (localVoice) u.voice = localVoice;
     u.rate = 0.95;
     u.pitch = 1.05;
     u.onstart = () => { if (token === serial) update(text, 'playing'); };
     u.onend = u.onerror = () => { if (token === serial) update('', 'idle'); };
     update(text, 'playing');
     s.speak(u);
-  } catch { update('', 'idle'); }
+    return true;
+  } catch { update('', 'idle'); return false; }
+}
+// Student-authored writing may contain personal information despite the warning.
+ // Never route it to a voice marked remote by the browser/OS. If the browser
+ // cannot identify a local voice, leave this action unavailable, not a remote fallback.
+export function speakPrivateText(text: string): boolean {
+  stopSpeaking();
+  try {
+    const voices = window.speechSynthesis?.getVoices().filter((v) => v.localService) ?? [];
+    const voice = voices.find((v) => v.lang.toLowerCase().startsWith('en')) ?? voices[0];
+    return voice ? browserSpeak(text, serial, voice) : false;
+  } catch { return false; }
 }
 export function speak(text: string) {
   stopSpeaking();

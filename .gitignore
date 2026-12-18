@@ -27,3 +27,5 @@ dist-ssr
 .preview-ref
 
 .env
+.env.*
+!.env.example
